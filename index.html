@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lapboard study room</title>
+<title>Studyboard study room</title>
 <style>
 /* VOICE: calm, quiet study space; friendly without shouting
    IDEA: a clean white desk and whiteboard; soft paper notes in muted pastels
@@ -182,6 +182,11 @@ p.goal{background:transparent;padding:2px 0;border:0}
 .bub i{width:20px;height:20px;border-radius:5px;font-style:normal;color:var(--paperink);display:grid;place-items:center;font:600 10px var(--f)}
 .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sage);margin-right:7px;vertical-align:middle;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.3}}
+.lapci{justify-self:start;font-size:13px;font-weight:600;color:var(--soft);padding:4px 0;min-height:30px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+.lapci:hover{color:var(--ink)}
+.rg button.cell{width:100%;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line2)}
+.rg button.cell:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.rg button.cell.e{color:var(--soft);font-size:18px}
 .mute{font-size:12px;font-weight:500;color:var(--soft);min-height:30px}
 /* modal */
 .modal{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.28);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px}
@@ -298,7 +303,7 @@ p.goal{background:transparent;padding:2px 0;border:0}
 
 <section id="lobby">
   <div>
-    <div class="brand"><i>✓</i>Lapboard</div>
+    <div class="brand"><i>✓</i>Studyboard</div>
     <h1>Study together.<span>One lap at a time.</span></h1>
     <p class="lead">Put your to-do lists on a shared whiteboard, work through timed laps with friends, check in after each one, and see how everyone did at the end.</p>
     <form class="joincard" id="joinForm" autocomplete="off">
@@ -344,7 +349,7 @@ p.goal{background:transparent;padding:2px 0;border:0}
 
 <section id="app" hidden>
   <header class="top">
-    <div class="brand"><i>✓</i><span>Lapboard</span></div>
+    <div class="brand"><i>✓</i><span>Studyboard</span></div>
     <button class="chip" id="codeChip" title="Copy room code"><small>Room</small><span id="codeTxt"></span></button>
     <button class="btn" id="shareBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg>Share link</button>
     <div class="faces" id="faces"></div>
@@ -440,7 +445,9 @@ p.goal{background:transparent;padding:2px 0;border:0}
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
 <script>
-
+/* GitHub Pages / your own site: to sync rooms between friends, paste your Firebase web config here
+   (see SETUP.md), e.g. window.LAPBOARD_FIREBASE = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+   Leave it as null when the page runs inside Claude, which has sync built in. */
 window.LAPBOARD_FIREBASE = {
   apiKey: "AIzaSyBbqsD2Kwu0UYYYRGtGo7fIxnXjhChjPMA",
   authDomain: "lapboard-4779e.firebaseapp.com",
@@ -450,7 +457,7 @@ window.LAPBOARD_FIREBASE = {
   messagingSenderId: "514172979225",
   appId: "1:514172979225:web:8eab8cafe52e7bd08b8288",
   measurementId: "G-VYZET8J5XW"
-};;
+};
 </script>
 
 <script>
@@ -468,6 +475,7 @@ const MOODS=[['😫','Rough'],['😕','Meh'],['😐','Okay'],['🙂','Good'],['�
 const TAGS=['🔥 In the zone','🧠 Learned a lot','✅ Got stuff done','📱 Distracted','😴 Sleepy','🤝 Helped a pal','☕ Need a break'];
 const STICK=['⭐','💖','🔥','✅','🎉','📚','☕','🍅','🌈','💡','🐱','🍀','🧠','🏆','🍓','✏️'];
 const PRESETS=[5,10,15,25,45,60];
+/* storage keys keep the old "lapboard." prefix so returning people keep their identity and host status */
 const ls={get(k,d){try{const v=localStorage.getItem('lapboard.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('lapboard.'+k,JSON.stringify(v))}catch{}}};
 const initial=n=>([...String(n||'?').trim()][0]||'?').toUpperCase();
 const fmt=ms=>{const s=Math.ceil(ms/1000),m=Math.floor(s/60);return (m>=60?Math.floor(m/60)+':'+String(m%60).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')};
@@ -662,7 +670,7 @@ async function connectLive(){
 const pres=p=>{if(live)live.presence(p).catch(()=>{})};
 function leave(){
   clearInterval(beat);unsubs.forEach(f=>f());unsubs=[];if(peerOff)peerOff();peerOff=null;if(live)live.leave().catch(()=>{});live=null;peers=[];
-  $('#app').hidden=true;$('#recap').hidden=true;$('#lobby').hidden=false;document.title='Lapboard study room';
+  $('#app').hidden=true;$('#recap').hidden=true;$('#lobby').hidden=false;document.title='Studyboard study room';
 }
 
 /* ---------- people ---------- */
@@ -894,7 +902,7 @@ function renderTimer(){
   const ct=can('timer');if(!ct)['#tMain','#tPlus','#tReset','#tDone'].forEach(x=>{$(x).hidden=true});
   $('#presets').hidden=!ct;$('.custom').hidden=!ct;$('#tLock').hidden=ct||readOnly;
   $('#tCheck').hidden=!(t.status==='done'&&!myCI(r)&&!readOnly);$('#tCheck').textContent='Check in for round '+r;
-  document.title=t.status==='running'?`${fmt(left)} · Round ${r} · Lapboard`:t.status==='done'?'Time’s up! · Lapboard':'Lapboard study room';
+  document.title=t.status==='running'?`${fmt(left)} · Round ${r} · Studyboard`:t.status==='done'?'Time’s up! · Studyboard':'Studyboard study room';
 }
 function onRoom(){
   const r=S.room;
@@ -927,13 +935,14 @@ $('#presets').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setLen(+b.da
 $('#cSet').onclick=()=>{const v=Math.round(num($('#cMin').value));if(v>=1&&v<=180){setLen(v);$('#cMin').value=''}else toast('Pick between 1 and 180 minutes.')};
 function renderMute(){$('#muteBtn').textContent=muted?'🔕 Sound off':'🔔 Sound on'}
 $('#muteBtn').onclick=()=>{muted=!muted;ls.set('muted',muted);renderMute();if(!muted){unlock();ding()}};
+$('#laps').addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b)openCI(+b.dataset.ci)});
 function renderLaps(){
   const t=T(),r=curRound(),ps=people(),pm=Object.fromEntries(ps.map(p=>[p.id,p])),rows=[];
   for(let i=r;i>=1;i--){
     const lap=S.laps['r'+i],cur=i===r&&t.status!=='done',cis=Object.values(S.checkins).filter(c=>c&&num(c.round)===i);
     if(cur&&t.status==='idle'&&!lap)continue;
     const mins=lap?num(lap.min)+' min':Math.round(num(t.dur)/6e4)+' min';
-    rows.push(`<li><div class="lh"><b>${cur?'<i class="live"></i>':''}Round ${i}</b><span>${cur?(t.status==='paused'?'paused':'in progress'):mins}</span></div>${cis.length?`<div class="bubs">${cis.map(c=>{const p=pm[c.by];const m=clamp(num(c.mood,3),1,5);return `<span class="bub" title="${esc(p?p.name:'Someone')}: ${MOODS[m-1][1]}, focus ${clamp(num(c.focus,3),1,5)}/5"><i style="background:${p?p.color:'#8a7fa3'}">${esc(initial(p&&p.name))}</i>${MOODS[m-1][0]}</span>`}).join('')}</div>`:(cur?'':'<small class="muted">No check-ins yet</small>')}</li>`);
+    rows.push(`<li><div class="lh"><b>${cur?'<i class="live"></i>':''}Round ${i}</b><span>${cur?(t.status==='paused'?'paused':'in progress'):mins}</span></div>${cis.length?`<div class="bubs">${cis.map(c=>{const p=pm[c.by];const m=clamp(num(c.mood,3),1,5);return `<span class="bub" title="${esc(p?p.name:'Someone')}: ${MOODS[m-1][1]}, focus ${clamp(num(c.focus,3),1,5)}/5"><i style="background:${p?p.color:'#8a7fa3'}">${esc(initial(p&&p.name))}</i>${MOODS[m-1][0]}</span>`}).join('')}</div>`:(cur?'':'<small class="muted">No check-ins yet</small>')}${!cur&&!readOnly?`<button class="lapci" data-ci="${i}">${myCI(i)?'Edit my check-in':'+ Add my check-in'}</button>`:''}</li>`);
   }
   $('#laps').innerHTML=rows.join('')||'<li class="muted" style="font-weight:700">Pick a length and start your first lap. Every lap shows up here with everyone’s check-ins.</li>';
 }
@@ -943,7 +952,8 @@ let ci={round:1,mood:0,focus:3,tags:[]};
 function doneIn(round){const c=myCard();return(c&&Array.isArray(c.tasks)?c.tasks:[]).filter(t=>t&&t.done&&num(t.dr)===round).length}
 function openCI(round){
   const old=myCI(round);ci={round,mood:old?num(old.mood):0,focus:old?num(old.focus,3):3,tags:old&&Array.isArray(old.tags)?old.tags.filter(x=>TAGS.includes(x)):[]};
-  $('#ciT').textContent=`Round ${round} done!`;
+  const past=round<curRound()||!$('#recap').hidden;
+  $('#ciT').textContent=old?`Edit your round ${round} check-in`:past?`Check in for round ${round}`:`Round ${round} done!`;
   const n=doneIn(round);$('#ciSub').textContent=n?`You ticked off ${n} to-do${n>1?'s':''} this lap. Nice!`:'Every lap counts, even the slow ones.';
   $('#ciNote').value=old?String(old.note||''):'';renderCI();$('#ci').hidden=false;
   const cf=$('#conf');cf.innerHTML=Array.from({length:26},(_,i)=>`<i style="left:${Math.random()*100}%;background:${Object.values(PAL)[i%6]};animation-delay:${Math.random()*.6}s"></i>`).join('');
@@ -960,7 +970,7 @@ $('#ci').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   const f=$(`#ci [data-${b.dataset.v?'v':b.dataset.f?'f':'t'}="${CSS.escape(b.dataset.v||b.dataset.f||b.dataset.t)}"]`);if(f)f.focus()});
 $('#ciSkip').onclick=()=>{$('#ci').hidden=true};
 $('#ciSave').onclick=()=>{if(!ci.mood)return;const doc={by:ME.id,round:ci.round,mood:ci.mood,focus:ci.focus,tags:ci.tags,note:$('#ciNote').value.trim().slice(0,120),done:doneIn(ci.round),at:Date.now()};
-  const id=ME.id+'_r'+ci.round;S.checkins[id]=doc;put(BASE+'/checkins/'+id,r=>r.set(doc));$('#ci').hidden=true;renderLaps();renderItems();renderTimer();toast('Check-in saved! Ready for the next lap?')};
+  const id=ME.id+'_r'+ci.round;S.checkins[id]=doc;put(BASE+'/checkins/'+id,r=>r.set(doc));$('#ci').hidden=true;renderLaps();renderItems();renderTimer();toast(ci.round<curRound()||!$('#recap').hidden?'Check-in saved.':'Check-in saved! Ready for the next lap?');refreshRecap()};
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#cf').hidden){$('#cfNo').click();return}if(!$('#ci').hidden)$('#ci').hidden=true;if(!$('#sh').hidden)$('#sh').hidden=true;if(!$('#st').hidden)$('#stClose').click()});
 
 function ask(title,text,yes){return new Promise(res=>{$('#cfT').textContent=title;$('#cfP').textContent=text;$('#cfYes').textContent=yes;$('#cf').hidden=false;$('#cfYes').focus();
@@ -1005,7 +1015,7 @@ $('#shareBtn').onclick=()=>openShare(false);
 $('#shCopy').onclick=()=>{const u=$('#shUrl');const ok=()=>{$('#shCopy').textContent='Copied!';setTimeout(()=>$('#shCopy').textContent='Copy',1600)};
   const fallback=()=>{u.focus();u.select();toast('Select the link and copy it.')};
   try{navigator.clipboard.writeText(u.value).then(ok,fallback)}catch{fallback()}};
-$('#shNative').onclick=()=>{try{navigator.share({title:'Study with me on Lapboard',text:'Join my study room '+pretty(CODE),url:shareURL()}).catch(()=>{})}catch{}};
+$('#shNative').onclick=()=>{try{navigator.share({title:'Study with me on Studyboard',text:'Join my study room '+pretty(CODE),url:shareURL()}).catch(()=>{})}catch{}};
 $('#shClose').onclick=()=>{$('#sh').hidden=true};
 $('#sh').addEventListener('click',e=>{if(e.target.id==='sh')$('#sh').hidden=true});
 $('#codeChip').onclick=()=>{try{navigator.clipboard.writeText(pretty(CODE)).then(()=>toast('Room code copied: '+pretty(CODE)),()=>toast('Room code: '+pretty(CODE)))}catch{toast('Room code: '+pretty(CODE))}};
@@ -1017,6 +1027,7 @@ function closeRecap(){$('#recap').hidden=true;$('#app').hidden=false}
 function refreshRecap(){if(!$('#recap').hidden)renderRecap()}
 $('#rBack').onclick=()=>{if(recapFinal&&S.room&&S.room.ended&&can('wrap')){S.room={...S.room,ended:false};shownEnded=false;put(BASE,r=>r.update({ended:false}))}closeRecap()};
 $('#rLeave').onclick=leave;
+$('#rBody').addEventListener('click',e=>{const b=e.target.closest('[data-ci]');if(b)openCI(+b.dataset.ci)});
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 function stats(){
   const ps=people(),cis=Object.values(S.checkins).filter(c=>c&&num(c.round)>0),laps=Object.values(S.laps).filter(l=>l&&num(l.round)>0);
@@ -1041,10 +1052,10 @@ function renderRecap(){
   const tiles=[['var(--rose)',st.mins,'focus minutes'],['var(--sand)',st.rounds.length,st.rounds.length===1?'lap':'laps'],['var(--sky)',mm?mm[0]:'–','average vibe'],['var(--lilac)',st.per.length,'study pals']];
   const n=st.rounds.length;
   const grid=n?`<div class="scroll"><div class="rg" style="--n:${n}"><span></span>${st.group.map(g=>`<span class="h"><b>R${g.r}</b>${g.min?g.min+' min':''}</span>`).join('')}
-    ${st.per.map(p=>`<span class="who"><span class="av" style="background:${p.color}">${esc(initial(p.name))}</span>${esc(p.name)}</span>${st.rounds.map(r=>{const c=p.by[r];if(!c)return '<span class="cell e" title="No check-in">·</span>';const m=clamp(num(c.mood,3),1,5),f=clamp(num(c.focus,3),1,5),dn=num(c.done);
+    ${st.per.map(p=>`<span class="who"><span class="av" style="background:${p.color}">${esc(initial(p.name))}</span>${esc(p.name)}</span>${st.rounds.map(r=>{const c=p.by[r],me=p.id===ME.id&&!readOnly;if(!c)return me?`<button class="cell e mine" data-ci="${r}" title="Add your check-in for round ${r}">+</button>`:'<span class="cell e" title="No check-in">·</span>';if(me){const m=clamp(num(c.mood,3),1,5),f=clamp(num(c.focus,3),1,5);return `<button class="cell mine" data-ci="${r}" style="background:color-mix(in srgb,${p.color} ${f*16}%,var(--panel2))" title="Edit your check-in for round ${r}">${MOODS[m-1][0]}</button>`}const m=clamp(num(c.mood,3),1,5),f=clamp(num(c.focus,3),1,5),dn=num(c.done);
       return `<span class="cell" style="background:color-mix(in srgb,${p.color} ${f*16}%,var(--panel2))" title="${esc(p.name)}, round ${r}: ${MOODS[m-1][1]}, focus ${f}/5${dn?`, ${dn} done`:''}">${MOODS[m-1][0]}</span>`}).join('')}`).join('')}
     <span class="who grp">Group average</span>${st.group.map(g=>{const e=moodE(g.mood);return `<span class="cell${e?'':' e'}">${e?e[0]:'·'}</span>`}).join('')}</div></div>
-    <p class="muted" style="margin:10px 0 0;font-size:13px;font-weight:700">Emoji = mood. Deeper colour = higher focus rating.</p>`:'<p class="empty">No laps finished yet. Run a lap and check in to fill this in.</p>';
+    <p class="muted" style="margin:10px 0 0;font-size:13px;font-weight:500">Emoji = mood. Deeper colour = higher focus rating. Tap your own row to add or edit a check-in.</p>`:'<p class="empty">No laps finished yet. Run a lap and check in to fill this in.</p>';
   const chart=n>=2?`<div class="blk"><h2>Energy across the session</h2><p>Group average mood and focus each lap, from 1 to 5.</p><div class="legend"><span><i style="background:var(--rose)"></i>Mood</span><span><i style="background:var(--sky)"></i>Focus</span></div><div class="fig"><svg id="rChart" role="img" aria-label="Line chart of average mood and focus by lap"></svg></div></div>`:'';
   const pctOf=p=>p.tasks.length?Math.round(p.done/p.tasks.length*100):0,gp=st.total?Math.round(st.done/st.total*100):0;
   const meters=`<div class="blk"><div class="mh"><div><h2>To-do completion</h2><p class="muted" style="margin:4px 0 0">How much of their own list each person got through.</p></div><div class="big"><b>${gp}%</b><span>${st.done} of ${st.total}</span></div></div>
@@ -1077,7 +1088,7 @@ function drawChart(){
     +g.map((q,i)=>i%every?'':`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="12" font-weight="800" fill="var(--soft)">R${q.r}</text>`).join('')+line('focus','var(--sky)')+line('mood','var(--rose)');
 }
 $('#rCopy').onclick=()=>{const st=lastStats||stats();
-  const lines=[`Lapboard recap${S.room&&S.room.title?' – '+String(S.room.title).slice(0,40):''}, room ${pretty(CODE)}`,`${st.mins} focus minutes, ${st.rounds.length} laps, ${st.total?Math.round(st.done/st.total*100):0}% of all to-dos done`,''];
+  const lines=[`Studyboard recap${S.room&&S.room.title?' – '+String(S.room.title).slice(0,40):''}, room ${pretty(CODE)}`,`${st.mins} focus minutes, ${st.rounds.length} laps, ${st.total?Math.round(st.done/st.total*100):0}% of all to-dos done`,''];
   st.per.forEach(p=>{lines.push(p.name);lines.push(`  ${p.tasks.length?Math.round(p.done/p.tasks.length*100)+'% of to-dos done':'no to-do list'}${p.focus!=null?`, focus ${p.focus.toFixed(1)}/5`:''}, moods: ${st.rounds.map(r=>p.by[r]?MOODS[clamp(num(p.by[r].mood,3),1,5)-1][0]:'·').join(' ')||'none'}`)});
   try{navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Summary copied!'),()=>toast('Couldn’t copy here, sorry.'))}catch{toast('Couldn’t copy here, sorry.')}};
 }
